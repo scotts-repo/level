@@ -1,0 +1,8 @@
+{
+  "name": "Remix LeftEdgeLevel",
+  "description": "Precision digital clinometer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
