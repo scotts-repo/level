@@ -167,6 +167,56 @@ export default function App() {
     });
   }, []);
 
+  useEffect(() => {
+    try {
+      if (!window.history.state || !('screen' in window.history.state)) {
+        window.history.replaceState({ screen: 'clinometer' }, '');
+      }
+    } catch {
+      // Ignore history errors in restricted contexts
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      const next = (event.state as { screen?: AppScreen } | null)?.screen;
+      if (next === 'clinometer' || next === 'calibration' || next === 'settings') {
+        setScreen(next);
+      } else {
+        setScreen('clinometer');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = useCallback(
+    (nextScreen: AppScreen) => {
+      if (nextScreen === screen) return;
+
+      try {
+        if (nextScreen === 'clinometer') {
+          const currentHistoryScreen = (
+            window.history.state as { screen?: AppScreen } | null
+          )?.screen;
+          if (currentHistoryScreen === 'calibration' || currentHistoryScreen === 'settings') {
+            window.history.back();
+            return;
+          }
+          window.history.replaceState({ screen: 'clinometer' }, '');
+        } else if (screen === 'clinometer') {
+          window.history.pushState({ screen: nextScreen }, '');
+        } else {
+          window.history.replaceState({ screen: nextScreen }, '');
+        }
+      } catch {
+        // Fallback to state-only navigation
+      }
+
+      setScreen(nextScreen);
+    },
+    [screen]
+  );
+
   const navItems: { id: AppScreen; label: string; icon: typeof Compass }[] = [
     { id: 'clinometer', label: 'Clinometer', icon: Compass },
     { id: 'calibration', label: 'Calibration', icon: Scale },
@@ -202,7 +252,7 @@ export default function App() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setScreen(item.id)}
+                    onClick={() => navigateTo(item.id)}
                     className={`py-1.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? 'border-sky-600 dark:border-cyan-400 text-slate-900 dark:text-slate-100'
@@ -310,7 +360,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setScreen(item.id)}
+                onClick={() => navigateTo(item.id)}
                 className={`min-h-[44px] h-full flex flex-col items-center justify-center gap-0.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'text-sky-600 dark:text-cyan-400'
